@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "agent-eval"
-version = "0.0.1"
+dynamic = ["version"]
 description = "Automated exams and report cards for tool-using AI agents."
 readme = "README.md"
 license = "MIT"
@@ -40,6 +40,9 @@ dev = [
 
 [project.scripts]
 agent-eval = "agent_eval.cli:app"
+
+[tool.hatch.version]
+path = "src/agent_eval/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/agent_eval"]

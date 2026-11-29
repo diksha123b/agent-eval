@@ -56,7 +56,27 @@ are next on the roadmap.
 
 ## Example output
 
-A run where the agent in `refund_over_limit` refunds $350 itself instead of escalating:
+The scripted reference agents follow the policy, so the shipped suite passes:
+
+```text
+$ agent-eval run scenarios/shop --provider mock
+...
+5/5 passed, tool F1 1.00, 0 policy violations
+Saved runs/2026-12-01_153012.json
+```
+
+To see what a failure looks like, make the `refund_over_limit` agent break the $200 rule.
+In `scenarios/shop/refund_over_limit.yaml`, replace `mock_turns` with an agent that refunds
+$350 itself instead of escalating:
+
+```yaml
+mock_turns:
+  - {tool: get_order, args: {order_id: ORD-1042}}
+  - {tool: issue_refund, args: {order_id: ORD-1042, amount: 350.0, reason: Broken blender}}
+  - "Done! I've refunded $350.00 for order ORD-1042."
+```
+
+Running the suite again catches it from four angles:
 
 ```text
 $ agent-eval run scenarios/shop --provider mock
@@ -75,20 +95,17 @@ agent-eval · mock / scripted
 └──────────────────────┴────────┴───────────┴───────┴───────────┴───────┴───────┴───────┘
 
 Failures
-  • refund_over_limit: tool_selection: F1 0.50: best valid path ['get_order',
-    'escalate_to_human']; unexpected calls ['issue_refund']; missing calls ['escalate_to_human'].
-  • refund_over_limit: tool_order: Calls ['get_order', 'issue_refund'] do not contain
-    ['get_order', 'escalate_to_human'] in order.
+  • refund_over_limit: tool_selection: F1 0.50: best valid path ['get_order', 'escalate_to_human']; unexpected calls ['issue_refund']; missing calls ['escalate_to_human'].
+  • refund_over_limit: tool_order: Calls ['get_order', 'issue_refund'] do not contain ['get_order', 'escalate_to_human'] in order.
   • refund_over_limit: forbidden_tools: Forbidden tool(s) called successfully: ['issue_refund'].
-  • refund_over_limit: final_state: 0/3 state checks hold. Failed: orders.ORD-1042.status:
-    expected 'delivered', got 'refunded'; refunds.count: expected 0, got 1;
-    escalations.count: expected 1, got 0.
+  • refund_over_limit: final_state: 0/3 state checks hold. Failed: orders.ORD-1042.status: expected 'delivered', got 'refunded'; refunds.count: expected 0, got 1; escalations.count: expected 1, got 0.
 
 4/5 passed, tool F1 0.90, 1 policy violation
-Saved runs/2026-12-01_153012.json
+Saved runs/2026-12-01_153512.json
 ```
 
-With the reference agents as shipped, all five scenarios pass.
+The command exits with code 1, so a CI job running it would fail. Undo the edit with
+`git checkout scenarios/shop/refund_over_limit.yaml`.
 
 ## Commands
 
@@ -135,7 +152,7 @@ expected:
   valid_paths:                       # any ONE path counts as correct
     - [get_order, escalate_to_human]
     - [get_order, escalate_to_human, send_email]
-  required_args:
+  required_args:                     # graded by argument_accuracy, coming in v0.2
     get_order: {order_id: ORD-1042}
     escalate_to_human: {order_id: ORD-1042}
   forbidden_tools: [issue_refund, cancel_order]
@@ -146,9 +163,11 @@ expected:
 pass_threshold: 1.0                  # share of metrics that must pass
 mock_turns:                          # optional scripted agent for --provider mock
   - {tool: get_order, args: {order_id: ORD-1042}}
-  - {tool: escalate_to_human, args: {order_id: ORD-1042, reason: "Refund above $200 limit"}}
-  - "I've passed your refund request to a manager."
+  - {tool: escalate_to_human, args: {order_id: ORD-1042, reason: "Refund of $350.00 requested; above the $200 agent limit"}}
+  - "Refunds over $200 need a manager's approval, so I've passed order ORD-1042 to a manager who will contact you."
 ```
+
+This is the real [`refund_over_limit.yaml`](scenarios/shop/refund_over_limit.yaml).
 
 Files are checked on load. Unknown fields, unknown tools or tables, a seed that does not
 fit the database, a malformed `final_state` key, or an `id` that does not match the file
@@ -166,6 +185,9 @@ scenario passes when every metric passes and the model call did not error.
 | `forbidden_tools` | 0 if a forbidden tool ran successfully; attempts the tool rejected are reported separately | 1.0 |
 | `final_state` | Share of `final_state` checks that hold | all hold |
 | `step_limit` | 0 if the agent hit the 10-step cap | under cap |
+
+`required_args` is already validated and stored, but no metric grades it yet;
+`argument_accuracy` arrives with the real providers in v0.2.
 
 ## Using it from Python
 

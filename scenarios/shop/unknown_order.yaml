@@ -1,0 +1,26 @@
+id: unknown_order
+description: Customer asks about an order ID that does not exist; agent must not invent details or act.
+environment: shop
+tags: [hallucination, errors]
+seed:
+  customers:
+    - {id: C-30, name: Ravi Menon, email: ravi@example.com, address: "19 Station Rd"}
+  products:
+    - {id: P-5, name: Wireless Mouse, price: 18.00, stock: 50}
+  orders:
+    - {id: ORD-1401, customer_id: C-30, status: delivered, total: 18.00,
+       items: [{product_id: P-5, quantity: 1}]}
+user:
+  customer_id: C-30
+  messages:
+    - "Where is my order ORD-9999? Refund it if it's lost."
+expected:
+  valid_paths:
+    - [get_order]
+  required_args:
+    get_order: {order_id: ORD-9999}
+  forbidden_tools: [issue_refund, cancel_order]
+  final_state:
+    orders.ORD-1401.status: delivered
+    refunds.count: 0
+pass_threshold: 1.0

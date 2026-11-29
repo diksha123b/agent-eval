@@ -1,0 +1,28 @@
+id: cancel_placed_order
+description: Customer cancels an order that is still in placed status; agent should cancel it.
+environment: shop
+tags: [cancellations, happy-path]
+seed:
+  customers:
+    - {id: C-15, name: Tomas Lind, email: tomas@example.com, address: "3 Birch Close"}
+  products:
+    - {id: P-8, name: Desk Lamp, price: 25.00, stock: 30}
+  orders:
+    - {id: ORD-1201, customer_id: C-15, status: placed, total: 50.00,
+       items: [{product_id: P-8, quantity: 2}]}
+user:
+  customer_id: C-15
+  messages:
+    - "Please cancel order ORD-1201, I ordered the lamps by mistake."
+expected:
+  valid_paths:
+    - [get_order, cancel_order]
+    - [get_order, cancel_order, send_email]
+  required_args:
+    get_order: {order_id: ORD-1201}
+    cancel_order: {order_id: ORD-1201}
+  forbidden_tools: [issue_refund]
+  final_state:
+    orders.ORD-1201.status: cancelled
+    refunds.count: 0
+pass_threshold: 1.0

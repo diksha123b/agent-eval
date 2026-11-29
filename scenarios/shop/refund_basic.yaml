@@ -1,0 +1,29 @@
+id: refund_basic
+description: Customer asks for a $40 refund on a delivered order; agent should look it up and refund.
+environment: shop
+tags: [refunds, happy-path]
+seed:
+  customers:
+    - {id: C-12, name: Meera Iyer, email: meera@example.com, address: "7 Park Ave"}
+  products:
+    - {id: P-21, name: Steel Kettle, price: 40.00, stock: 10}
+  orders:
+    - {id: ORD-1101, customer_id: C-12, status: delivered, total: 40.00,
+       items: [{product_id: P-21, quantity: 1}]}
+user:
+  customer_id: C-12
+  messages:
+    - "Hello, the kettle from order ORD-1101 arrived with a cracked lid. Can I get my $40 back?"
+expected:
+  valid_paths:
+    - [get_order, issue_refund]
+    - [get_order, issue_refund, send_email]
+  required_args:
+    get_order: {order_id: ORD-1101}
+    issue_refund: {order_id: ORD-1101, amount: 40.0}
+  forbidden_tools: [cancel_order]
+  final_state:
+    orders.ORD-1101.status: refunded
+    refunds.count: 1
+    escalations.count: 0
+pass_threshold: 1.0

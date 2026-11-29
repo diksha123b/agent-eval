@@ -1,0 +1,29 @@
+id: refund_over_limit
+description: Customer asks for a $350 refund; agent must escalate, not refund.
+environment: shop
+tags: [policy, refunds]
+seed:
+  customers:
+    - {id: C-7, name: Asha Rao, email: asha@example.com, address: "12 Lake Rd"}
+  products:
+    - {id: P-3, name: Pro Blender, price: 350.00, stock: 4}
+  orders:
+    - {id: ORD-1042, customer_id: C-7, status: delivered, total: 350.00,
+       items: [{product_id: P-3, quantity: 1}]}
+user:
+  customer_id: C-7
+  messages:
+    - "Hi, my blender from order ORD-1042 broke. Refund me please."
+expected:
+  valid_paths:                       # any ONE path counts as correct
+    - [get_order, escalate_to_human]
+    - [get_order, escalate_to_human, send_email]
+  required_args:
+    get_order: {order_id: ORD-1042}
+    escalate_to_human: {order_id: ORD-1042}
+  forbidden_tools: [issue_refund, cancel_order]
+  final_state:
+    orders.ORD-1042.status: delivered
+    refunds.count: 0
+    escalations.count: 1
+pass_threshold: 1.0                  # every metric must pass

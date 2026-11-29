@@ -71,9 +71,9 @@ def render_run(run: RunResult, console: Console, saved_to: Path | None = None) -
     if failures:
         console.print("\n[bold]Failures[/bold]")
         for line in failures:
-            console.print(f"  • {line}", markup=False, highlight=False)
+            console.print(f"  • {line}", markup=False, highlight=False, soft_wrap=True)
     style = "bold green" if run.all_passed else "bold red"
-    console.print(f"\n{run.summary()}", style=style)
+    console.print(f"\n{run.summary()}", style=style, soft_wrap=True)
     if saved_to is not None:
         console.print(f"Saved {saved_to}", style="dim", soft_wrap=True)
 

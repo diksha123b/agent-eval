@@ -41,7 +41,7 @@ TagOpt = Annotated[
 
 
 def _fail_config(message: str) -> typer.Exit:
-    err_console.print(f"[bold red]Error:[/bold red] {message}", highlight=False)
+    err_console.print(f"[bold red]Error:[/bold red] {message}", highlight=False, soft_wrap=True)
     return typer.Exit(EXIT_CONFIG)
 
 

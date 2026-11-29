@@ -84,6 +84,14 @@ class TestValidate:
         assert "refund_basic.yaml" in result.output
         assert "invalid YAML" in result.output
 
+    def test_long_path_in_error_is_not_wrapped(self, tmp_path: Path) -> None:
+        deep = tmp_path / ("very_long_directory_name_" * 4) / "scenario_with_a_long_name.yaml"
+        deep.parent.mkdir(parents=True)
+        deep.write_text("id: [oops\n")
+        result = runner.invoke(app, ["validate", str(deep)])
+        assert result.exit_code == EXIT_CONFIG
+        assert str(deep) in result.output
+
     def test_missing_path(self, tmp_path: Path) -> None:
         result = runner.invoke(app, ["validate", str(tmp_path / "nope")])
         assert result.exit_code == EXIT_CONFIG
@@ -105,7 +113,7 @@ class TestRun:
         assert "refund_over_limit" in result.output
         files = list(out.glob("*.json"))
         assert len(files) == 1
-        assert f"Saved {files[0]}" in result.output.replace("\n", "")
+        assert f"Saved {files[0]}" in result.output
         data = json.loads(files[0].read_text())
         assert data["provider"] == "mock"
         assert data["passed_count"] == 5
@@ -120,7 +128,7 @@ class TestRun:
         assert "4/5 passed" in result.output
         assert "1 policy violation" in result.output
         assert "refund_over_limit: forbidden_tools: Forbidden tool(s) called successfully" in (
-            result.output.replace("\n", " ").replace("  ", " ")
+            result.output
         )
 
     def test_scenario_without_mock_turns_reports_error(self, suite: Path) -> None:

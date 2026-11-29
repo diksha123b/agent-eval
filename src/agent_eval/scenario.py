@@ -1,5 +1,6 @@
 """Scenario models and the YAML loader; invalid files fail loudly, naming the file and field."""
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +32,34 @@ class UserSpec(_Strict):
         return messages
 
 
+@dataclass(frozen=True)
+class StatePath:
+    """A parsed final_state key: ``table.count`` or ``table.<row id>.<column>``."""
+
+    table: str
+    row_id: str | None = None
+    column: str | None = None
+
+    @property
+    def is_count(self) -> bool:
+        """True for ``table.count`` checks."""
+        return self.row_id is None
+
+
+def parse_state_path(key: str) -> StatePath:
+    """Parse a final_state key; raises ValueError describing the accepted forms."""
+    table, _, rest = key.partition(".")
+    if table and rest == "count":
+        return StatePath(table=table)
+    row_id, _, column = rest.rpartition(".")
+    if not (table and row_id and column):
+        raise ValueError(
+            f"{key!r} must look like 'table.count' or 'table.<row id>.<column>'"
+            " (e.g. 'orders.ORD-1042.status')"
+        )
+    return StatePath(table=table, row_id=row_id, column=column)
+
+
 class Expected(_Strict):
     """What correct agent behaviour looks like for a scenario."""
 
@@ -38,6 +67,13 @@ class Expected(_Strict):
     required_args: dict[str, dict[str, Any]] = Field(default_factory=dict)
     forbidden_tools: list[str] = Field(default_factory=list)
     final_state: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("final_state")
+    @classmethod
+    def _valid_state_keys(cls, final_state: dict[str, Any]) -> dict[str, Any]:
+        for key in final_state:
+            parse_state_path(key)
+        return final_state
 
     def tool_names(self) -> set[str]:
         """Every tool name the expectations mention."""
@@ -138,6 +174,6 @@ def _check_against_environment(path: Path, scenario: Scenario) -> None:
             f"{scenario.environment} has {', '.join(sorted(known_tools))}"
         )
     for key in scenario.expected.final_state:
-        table = key.split(".", 1)[0]
+        table = parse_state_path(key).table
         if table not in tables:
             raise ScenarioError(f"{path}: expected.final_state.{key}: unknown table {table!r}")

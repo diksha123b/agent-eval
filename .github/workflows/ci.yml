@@ -27,3 +27,5 @@ jobs:
         run: mypy
       - name: Pytest
         run: pytest --cov=agent_eval --cov-report=term-missing
+      - name: Metrics coverage >= 90%
+        run: coverage report --include="*/agent_eval/metrics/*" --fail-under=90

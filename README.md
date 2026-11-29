@@ -43,11 +43,13 @@ from agent_eval.runner import run_scenario
 from agent_eval.scenario import load_scenario
 
 scenario = load_scenario("scenarios/shop/refund_over_limit.yaml")
-agent = MockProvider([
-    {"tool": "get_order", "args": {"order_id": "ORD-1042"}},
-    {"tool": "escalate_to_human", "args": {"order_id": "ORD-1042", "reason": "Over $200"}},
-    "I've passed this to a manager.",
-])
+agent = MockProvider(
+    [
+        {"tool": "get_order", "args": {"order_id": "ORD-1042"}},
+        {"tool": "escalate_to_human", "args": {"order_id": "ORD-1042", "reason": "Over $200"}},
+        "I've passed this to a manager.",
+    ]
+)
 trajectory = run_scenario(scenario, agent)
 print(trajectory.tool_names)  # ['get_order', 'escalate_to_human']
 ```

@@ -1,10 +1,12 @@
 """The agent loop: send the conversation to a provider, execute its tool calls, repeat."""
 
 import json
+from collections.abc import Callable, Sequence
 
 from agent_eval.environments.base import Environment, ToolSpec
 from agent_eval.environments.registry import make_environment
 from agent_eval.providers.base import ModelTurn, Provider, ProviderError
+from agent_eval.results import RunResult, ScenarioResult, evaluate
 from agent_eval.scenario import Scenario
 from agent_eval.trajectory import Message, ToolCallRecord, Trajectory
 
@@ -97,3 +99,22 @@ def _execute_tool_calls(traj: Trajectory, env: Environment, turn: ModelTurn) -> 
                 tool_name=call.name,
             )
         )
+
+
+def run_suite(
+    scenarios: Sequence[Scenario],
+    provider_for: Callable[[Scenario], Provider],
+    provider: str,
+    model: str,
+    max_steps: int = MAX_STEPS,
+    on_result: Callable[[ScenarioResult], None] | None = None,
+) -> RunResult:
+    """Run and grade every scenario, each with a fresh environment and provider."""
+    run = RunResult(provider=provider, model=model)
+    for scenario in scenarios:
+        trajectory = run_scenario(scenario, provider_for(scenario), max_steps=max_steps)
+        result = evaluate(trajectory, scenario)
+        run.scenarios.append(result)
+        if on_result is not None:
+            on_result(result)
+    return run

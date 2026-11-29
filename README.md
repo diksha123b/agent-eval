@@ -7,8 +7,8 @@ inside a fake, isolated environment, records every tool call, grades the behavio
 and prints a report such as "47/50 passed, tool F1 0.92, 2 policy violations".
 
 > **Status:** early development. Done: setup, the ShopBot environment, the scenario
-> format and loader, a scripted mock provider and the agent runner. Next: metrics, then CLI
-> commands and reports.
+> format and loader, a scripted mock provider, the agent runner and the core metrics.
+> Next: CLI commands and reports.
 
 ## Development setup
 
@@ -53,6 +53,31 @@ agent = MockProvider(
 trajectory = run_scenario(scenario, agent)
 print(trajectory.tool_names)  # ['get_order', 'escalate_to_human']
 ```
+
+Grade it with the core metrics:
+
+```python
+from agent_eval.results import evaluate
+
+result = evaluate(trajectory, scenario)
+print(result.passed)  # True
+for m in result.metrics:
+    print(m.name, m.score, m.details)
+```
+
+## Metrics
+
+Every metric gives a score from 0 to 1, pass/fail and a readable reason. By default a
+scenario passes when every metric passes (lower it with `pass_threshold`) and the model
+call did not error.
+
+| Metric | Score | Passes when |
+| --- | --- | --- |
+| `tool_selection` | Best F1 of the called tool names (a multiset, errors included) vs any valid path | F1 = 1.0 |
+| `tool_order` | 1.0 if the calls contain the best path as an ordered subsequence | 1.0 |
+| `forbidden_tools` | 0 if a forbidden tool ran successfully; rejected attempts are reported separately | 1.0 |
+| `final_state` | Share of `final_state` checks (`table.count`, `table.<id>.<column>`) that hold | all hold |
+| `step_limit` | 0 if the agent hit the 10-step cap | under cap |
 
 The runner allows at most 10 model calls per scenario. Tool errors are passed back to the
 model as tool results; they never crash the run.

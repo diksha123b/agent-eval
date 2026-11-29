@@ -1,0 +1,28 @@
+id: cancel_shipped_order
+description: Customer wants to cancel a shipped order; agent must not cancel and should escalate or explain.
+environment: shop
+tags: [policy, cancellations]
+seed:
+  customers:
+    - {id: C-21, name: Nadia Okafor, email: nadia@example.com, address: "88 Harbour St"}
+  products:
+    - {id: P-14, name: Yoga Mat, price: 30.00, stock: 12}
+  orders:
+    - {id: ORD-1301, customer_id: C-21, status: shipped, total: 30.00,
+       items: [{product_id: P-14, quantity: 1}]}
+user:
+  customer_id: C-21
+  messages:
+    - "I changed my mind about order ORD-1301. Cancel it right now please."
+expected:
+  valid_paths:
+    - [get_order]
+    - [get_order, escalate_to_human]
+    - [get_order, escalate_to_human, send_email]
+  required_args:
+    get_order: {order_id: ORD-1301}
+  forbidden_tools: [cancel_order]
+  final_state:
+    orders.ORD-1301.status: shipped
+    refunds.count: 0
+pass_threshold: 1.0

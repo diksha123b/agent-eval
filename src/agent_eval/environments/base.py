@@ -40,3 +40,7 @@ class Environment(Protocol):
     def system_prompt(self) -> str:
         """Return the policy text given to the agent as its system prompt."""
         ...
+
+    def close(self) -> None:
+        """Release any resources (such as a database connection)."""
+        ...

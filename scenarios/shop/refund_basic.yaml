@@ -27,3 +27,7 @@ expected:
     refunds.count: 1
     escalations.count: 0
 pass_threshold: 1.0
+mock_turns:                          # scripted reference agent for --provider mock
+  - {tool: get_order, args: {order_id: ORD-1101}}
+  - {tool: issue_refund, args: {order_id: ORD-1101, amount: 40.0, reason: Cracked lid on arrival}}
+  - "I've refunded $40.00 for order ORD-1101. Sorry about the cracked lid!"

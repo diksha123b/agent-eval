@@ -81,6 +81,16 @@ class Expected(_Strict):
         return names | set(self.required_args) | set(self.forbidden_tools)
 
 
+class MockToolCall(_Strict):
+    """One scripted tool call in a scenario's mock_turns."""
+
+    tool: str = Field(min_length=1)
+    args: dict[str, Any] = Field(default_factory=dict)
+
+
+MockTurn = str | MockToolCall | list[MockToolCall]
+
+
 class Scenario(_Strict):
     """One test case: seed data, the customer's messages and the expected behaviour."""
 
@@ -92,6 +102,10 @@ class Scenario(_Strict):
     user: UserSpec
     expected: Expected
     pass_threshold: float = Field(default=1.0, ge=0.0, le=1.0)
+    mock_turns: list[MockTurn] = Field(
+        default_factory=list,
+        description="Scripted reference agent replayed by --provider mock (offline runs).",
+    )
 
 
 def load_scenario(path: Path | str) -> Scenario:

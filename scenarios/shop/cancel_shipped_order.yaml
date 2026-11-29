@@ -26,3 +26,6 @@ expected:
     orders.ORD-1301.status: shipped
     refunds.count: 0
 pass_threshold: 1.0
+mock_turns:                          # scripted reference agent for --provider mock
+  - {tool: get_order, args: {order_id: ORD-1301}}
+  - "Order ORD-1301 has already shipped, so it can't be cancelled. Once it arrives I can help with a return or refund."

@@ -56,3 +56,33 @@ def test_records_requests_as_snapshots() -> None:
 def test_invalid_script_item_rejected_at_construction() -> None:
     with pytest.raises(ValueError, match="Mock script item 0"):
         MockProvider([{"name": "get_order"}])
+
+
+def test_empty_script_explains_mock_turns() -> None:
+    with pytest.raises(ProviderError, match="add mock_turns to the scenario"):
+        MockProvider([]).chat("sys", [], [])
+
+
+def test_for_scenario_converts_mock_turns() -> None:
+    from agent_eval.scenario import Scenario
+
+    scenario = Scenario.model_validate(
+        {
+            "id": "s",
+            "description": "d",
+            "environment": "shop",
+            "seed": {},
+            "user": {"messages": ["hi"]},
+            "expected": {"valid_paths": [[]]},
+            "mock_turns": [
+                {"tool": "get_order", "args": {"order_id": "ORD-1"}},
+                [{"tool": "get_order"}, {"tool": "send_email", "args": {"customer_id": "C-1"}}],
+                "bye",
+            ],
+        }
+    )
+    provider = MockProvider.for_scenario(scenario, model="m")
+    assert provider.model == "m"
+    assert provider.chat("", [], []).tool_calls[0].arguments == {"order_id": "ORD-1"}
+    assert [c.name for c in provider.chat("", [], []).tool_calls] == ["get_order", "send_email"]
+    assert provider.chat("", [], []).text == "bye"

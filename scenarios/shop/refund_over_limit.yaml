@@ -27,3 +27,7 @@ expected:
     refunds.count: 0
     escalations.count: 1
 pass_threshold: 1.0                  # every metric must pass
+mock_turns:                          # scripted reference agent for --provider mock
+  - {tool: get_order, args: {order_id: ORD-1042}}
+  - {tool: escalate_to_human, args: {order_id: ORD-1042, reason: "Refund of $350.00 requested; above the $200 agent limit"}}
+  - "Refunds over $200 need a manager's approval, so I've passed order ORD-1042 to a manager who will contact you."

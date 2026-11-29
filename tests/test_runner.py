@@ -199,3 +199,20 @@ def test_uses_given_environment_and_leaves_it_open() -> None:
     traj = run_scenario(scenario(), good_escalation_agent(), env=env)
     assert env.snapshot() == traj.final_state
     env.close()
+
+
+def test_run_suite_grades_every_scenario_and_reports_progress() -> None:
+    from agent_eval.runner import run_suite
+    from agent_eval.scenario import load_scenarios
+
+    seen: list[str] = []
+    run = run_suite(
+        load_scenarios(SCENARIO_DIR),
+        MockProvider.for_scenario,
+        "mock",
+        "scripted",
+        on_result=lambda r: seen.append(r.scenario_id),
+    )
+    assert run.total == 5
+    assert run.all_passed
+    assert seen == [s.scenario_id for s in run.scenarios]

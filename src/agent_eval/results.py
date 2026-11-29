@@ -4,8 +4,9 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from statistics import fmean
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
+from agent_eval import __version__
 from agent_eval.metrics import CORE_METRICS, Metric, MetricResult
 from agent_eval.scenario import Scenario
 from agent_eval.trajectory import Trajectory
@@ -33,6 +34,7 @@ class ScenarioResult(BaseModel):
             return 1.0
         return sum(m.passed for m in self.metrics) / len(self.metrics)
 
+    @computed_field  # type: ignore[prop-decorator]
     @property
     def passed(self) -> bool:
         """Passes when enough metrics pass (all, by default) and the run did not error."""
@@ -66,14 +68,17 @@ class RunResult(BaseModel):
 
     provider: str
     model: str
+    agent_eval_version: str = __version__
     created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat(timespec="seconds"))
     scenarios: list[ScenarioResult] = Field(default_factory=list)
 
+    @computed_field  # type: ignore[prop-decorator]
     @property
     def total(self) -> int:
         """Number of scenarios run."""
         return len(self.scenarios)
 
+    @computed_field  # type: ignore[prop-decorator]
     @property
     def passed_count(self) -> int:
         """Number of scenarios that passed."""

@@ -5,6 +5,7 @@ from typing import Any
 
 from agent_eval.environments.base import ToolSpec
 from agent_eval.providers.base import ModelTurn, ProviderError
+from agent_eval.scenario import Scenario
 from agent_eval.trajectory import Message, ToolCall
 
 ScriptItem = ModelTurn | str | dict[str, Any] | list[dict[str, Any]]
@@ -31,6 +32,11 @@ class MockProvider:
     def chat(self, system: str, messages: list[Message], tools: list[ToolSpec]) -> ModelTurn:
         """Return the next scripted turn."""
         self.requests.append((system, [m.model_copy(deep=True) for m in messages], list(tools)))
+        if not self._turns:
+            raise ProviderError(
+                "Mock script is empty; add mock_turns to the scenario to run it with"
+                " --provider mock."
+            )
         if self._position >= len(self._turns):
             raise ProviderError(
                 f"Mock script exhausted after {len(self._turns)} turns;"
@@ -39,6 +45,19 @@ class MockProvider:
         turn = self._turns[self._position]
         self._position += 1
         return turn
+
+    @classmethod
+    def for_scenario(cls, scenario: Scenario, model: str = "scripted") -> "MockProvider":
+        """A mock that replays the scenario's mock_turns."""
+        script: list[ScriptItem] = []
+        for turn in scenario.mock_turns:
+            if isinstance(turn, str):
+                script.append(turn)
+            elif isinstance(turn, list):
+                script.append([call.model_dump() for call in turn])
+            else:
+                script.append(turn.model_dump())
+        return cls(script, model=model)
 
     @property
     def remaining(self) -> int:

@@ -19,6 +19,10 @@ class ProviderError(RuntimeError):
     """A model call failed in a way the run cannot recover from."""
 
 
+class ProviderConfigError(ValueError):
+    """A provider cannot be created: unknown name, missing API key or bad model option."""
+
+
 @runtime_checkable
 class Provider(Protocol):
     """Adapter that sends the conversation to a model and returns its next turn."""

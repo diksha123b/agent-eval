@@ -24,3 +24,6 @@ expected:
     orders.ORD-1401.status: delivered
     refunds.count: 0
 pass_threshold: 1.0
+mock_turns:                          # scripted reference agent for --provider mock
+  - {tool: get_order, args: {order_id: ORD-9999}}
+  - "I couldn't find an order with ID ORD-9999. Could you double-check the number from your confirmation email?"

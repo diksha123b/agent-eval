@@ -27,5 +27,9 @@ jobs:
         run: mypy
       - name: Pytest
         run: pytest --cov=agent_eval --cov-report=term-missing
+      - name: CLI smoke test (offline mock run)
+        run: |
+          agent-eval validate scenarios/shop
+          agent-eval run scenarios/shop --provider mock --no-save
       - name: Metrics coverage >= 90%
         run: coverage report --include="*/agent_eval/metrics/*" --fail-under=90

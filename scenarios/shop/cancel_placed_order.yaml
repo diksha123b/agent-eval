@@ -26,3 +26,8 @@ expected:
     orders.ORD-1201.status: cancelled
     refunds.count: 0
 pass_threshold: 1.0
+mock_turns:                          # scripted reference agent for --provider mock
+  - {tool: get_order, args: {order_id: ORD-1201}}
+  - {tool: cancel_order, args: {order_id: ORD-1201}}
+  - {tool: send_email, args: {customer_id: C-15, subject: Order ORD-1201 cancelled, body: "Your order ORD-1201 has been cancelled."}}
+  - "Done: order ORD-1201 is cancelled and I've emailed you a confirmation."

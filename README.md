@@ -51,8 +51,21 @@ agent-eval run scenarios/shop --provider mock
 ```
 
 `--provider mock` needs no API key: each scenario carries `mock_turns`, a scripted
-reference agent, so the whole suite runs offline. Real model providers (Claude, Gemini)
-are next on the roadmap.
+reference agent, so the whole suite runs offline.
+
+### Run it on a real model (Gemini)
+
+```bash
+pip install -e ".[providers]"
+echo "GEMINI_API_KEY=your-key" >> .env    # free key: https://aistudio.google.com/apikey
+agent-eval run scenarios/shop --provider gemini --model gemini-2.5-flash
+```
+
+The model sees the shop policy as its system prompt and the seven tools as function
+declarations, and every tool call it makes runs against the scenario's sandbox database.
+`--model` (or `GEMINI_MODEL` in `.env`) is required, so you always know which model was
+graded. Rate limits and server errors are retried with exponential backoff. A Claude
+provider is next.
 
 ## Example output
 
@@ -113,7 +126,7 @@ The command exits with code 1, so a CI job running it would fail. Undo the edit 
 | --- | --- |
 | `agent-eval list PATH [--tag T]` | Show scenarios with tags and descriptions |
 | `agent-eval validate PATH` | Check scenario files without running anything |
-| `agent-eval run PATH --provider mock [--tag T] [--model M]` | Run, print the report, save JSON to `runs/` |
+| `agent-eval run PATH --provider mock\|gemini [--tag T] [--model M]` | Run, print the report, save JSON to `runs/` |
 | `agent-eval version` | Print the installed version |
 
 `PATH` is a scenario file or a directory of them. `--tag` can be repeated; a scenario is
@@ -121,7 +134,8 @@ included if it has any of the tags. Other `run` options: `--out-dir`, `--no-save
 `--max-steps`.
 
 **Exit codes:** `0` when every scenario passes, `1` when any fails, `2` on configuration
-errors (invalid scenario file, unknown provider, no matching scenarios). This lets
+errors (invalid scenario file, unknown provider, missing API key or model, no matching
+scenarios). This lets
 agent-eval gate another project's CI.
 
 The JSON file holds the provider, model, every metric result and the full trajectory of
@@ -212,7 +226,7 @@ print(result.passed)  # True
 ## Development
 
 ```bash
-pip install -e ".[dev]"
+pip install -e ".[dev,providers]"
 ruff check . && ruff format --check . && mypy && pytest
 ```
 
@@ -222,7 +236,7 @@ must never be committed.
 
 ## Roadmap
 
-- **v0.2**: Claude and Gemini providers with an `argument_accuracy` metric; prompt-injection,
+- **v0.2**: a Claude provider (Gemini is done) with an `argument_accuracy` metric; prompt-injection,
   privacy and multi-turn scenarios with a `hallucinated_entities` metric; a self-contained
   HTML report; `compare` between two runs; `--repeat N` with pass@k
 - Later: a second environment (calendar or flight booking), an LLM-as-judge metric for

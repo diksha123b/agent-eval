@@ -166,11 +166,33 @@ class TestRun:
         assert result.exit_code == EXIT_FAILED
         assert "step_limit" in result.output
 
-    @pytest.mark.parametrize("provider", ["claude", "gemini"])
-    def test_real_providers_not_yet_available(self, provider: str) -> None:
-        result = runner.invoke(app, ["run", str(SCENARIO_DIR), "-p", provider, "--no-save"])
+    def test_claude_not_yet_available(self) -> None:
+        result = runner.invoke(app, ["run", str(SCENARIO_DIR), "-p", "claude", "--no-save"])
         assert result.exit_code == EXIT_CONFIG
         assert "not implemented yet" in result.output
+
+    @pytest.mark.parametrize(
+        ("env", "args", "message"),
+        [
+            ({}, ["-m", "gemini-x"], "GEMINI_API_KEY"),
+            ({"GEMINI_API_KEY": "k"}, [], "--model"),
+        ],
+    )
+    def test_gemini_config_errors_exit_2_before_running(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        env: dict[str, str],
+        args: list[str],
+        message: str,
+    ) -> None:
+        monkeypatch.setattr("agent_eval.cli.load_dotenv", lambda: None)
+        for var in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GEMINI_MODEL"):
+            monkeypatch.delenv(var, raising=False)
+        for var, value in env.items():
+            monkeypatch.setenv(var, value)
+        result = runner.invoke(app, ["run", str(SCENARIO_DIR), "-p", "gemini", "--no-save", *args])
+        assert result.exit_code == EXIT_CONFIG
+        assert message in result.output
 
     def test_unknown_provider(self) -> None:
         result = runner.invoke(app, ["run", str(SCENARIO_DIR), "-p", "llama", "--no-save"])

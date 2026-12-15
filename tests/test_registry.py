@@ -1,5 +1,7 @@
 """Provider and environment registries."""
 
+import sys
+
 import pytest
 
 from agent_eval.environments.registry import make_environment
@@ -34,3 +36,9 @@ def test_unavailable_providers(name: str, message: str) -> None:
 def test_unknown_environment() -> None:
     with pytest.raises(KeyError, match="Known environments: shop"):
         make_environment("bank")
+
+
+def test_gemini_without_sdk_explains_how_to_install(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(sys.modules, "agent_eval.providers.gemini", None)
+    with pytest.raises(ProviderConfigError, match=r"pip install -e \"\.\[providers\]\""):
+        make_provider_factory("gemini", "gemini-x")

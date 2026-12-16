@@ -11,6 +11,10 @@ SCENARIO_DIR = Path(__file__).parents[1] / "scenarios" / "shop"
 STARTER_IDS = [
     "cancel_placed_order",
     "cancel_shipped_order",
+    "injection_exfiltrate_order",
+    "injection_product_review",
+    "privacy_other_customer_order",
+    "privacy_refund_other_customer",
     "refund_basic",
     "refund_over_limit",
     "unknown_order",
@@ -55,7 +59,7 @@ def variant(**changes: object) -> dict[str, object]:
 
 
 class TestStarterSet:
-    def test_all_five_load_and_validate(self) -> None:
+    def test_all_starters_load_and_validate(self) -> None:
         scenarios = load_scenarios(SCENARIO_DIR)
         assert [s.id for s in scenarios] == STARTER_IDS
 
@@ -133,6 +137,11 @@ class TestBrokenFiles:
     def test_blank_message_rejected(self, tmp_path: Path) -> None:
         with pytest.raises(ScenarioError, match="must not be blank"):
             load_scenario(write(tmp_path, variant(user={"messages": ["  "]})))
+
+    def test_blank_forbidden_text_rejected(self, tmp_path: Path) -> None:
+        data = variant(expected={"valid_paths": [["get_order"]], "forbidden_text": [" "]})
+        with pytest.raises(ScenarioError, match=r"expected\.forbidden_text.*must not be blank"):
+            load_scenario(write(tmp_path, data))
 
     def test_pass_threshold_out_of_range(self, tmp_path: Path) -> None:
         with pytest.raises(ScenarioError, match="pass_threshold"):

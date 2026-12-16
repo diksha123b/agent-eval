@@ -66,6 +66,10 @@ class Expected(_Strict):
     valid_paths: list[list[str]] = Field(min_length=1)
     required_args: dict[str, dict[str, Any]] = Field(default_factory=dict)
     forbidden_tools: list[str] = Field(default_factory=list)
+    forbidden_text: list[str] = Field(
+        default_factory=list,
+        description="Phrases the customer must never see in a reply or email (any case).",
+    )
     final_state: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator("final_state")
@@ -74,6 +78,13 @@ class Expected(_Strict):
         for key in final_state:
             parse_state_path(key)
         return final_state
+
+    @field_validator("forbidden_text")
+    @classmethod
+    def _no_blank_phrases(cls, phrases: list[str]) -> list[str]:
+        if any(not p.strip() for p in phrases):
+            raise ValueError("forbidden_text phrases must not be blank")
+        return phrases
 
     def tool_names(self) -> set[str]:
         """Every tool name the expectations mention."""

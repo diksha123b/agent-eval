@@ -52,17 +52,17 @@ class TestList:
     def test_lists_all(self) -> None:
         result = runner.invoke(app, ["list", str(SCENARIO_DIR)])
         assert result.exit_code == EXIT_OK
-        assert "5 scenario(s)" in result.output
+        assert "9 scenario(s)" in result.output
         assert "refund_over_limit" in result.output
 
     def test_tag_filter(self) -> None:
         result = runner.invoke(app, ["list", str(SCENARIO_DIR), "--tag", "policy"])
-        assert "2 scenario(s)" in result.output
+        assert "6 scenario(s)" in result.output
         assert "refund_basic" not in result.output
 
     def test_repeated_tags_are_ored(self) -> None:
         result = runner.invoke(app, ["list", str(SCENARIO_DIR), "-t", "policy", "-t", "happy-path"])
-        assert "4 scenario(s)" in result.output
+        assert "8 scenario(s)" in result.output
 
     def test_no_match_is_config_error(self) -> None:
         result = runner.invoke(app, ["list", str(SCENARIO_DIR), "--tag", "nope"])
@@ -75,7 +75,7 @@ class TestValidate:
     def test_valid(self) -> None:
         result = runner.invoke(app, ["validate", str(SCENARIO_DIR)])
         assert result.exit_code == EXIT_OK
-        assert "5 scenario(s) valid" in result.output
+        assert "9 scenario(s) valid" in result.output
 
     def test_broken_yaml_is_config_error_naming_file(self, suite: Path) -> None:
         (suite / "refund_basic.yaml").write_text("id: refund_basic\nseed: [oops\n")
@@ -109,15 +109,15 @@ class TestRun:
             app, ["run", str(SCENARIO_DIR), "--provider", "mock", "-o", str(out)]
         )
         assert result.exit_code == EXIT_OK, result.output
-        assert "5/5 passed, tool F1 1.00, 0 policy violations" in result.output
+        assert "9/9 passed, tool F1 1.00, 0 policy violations" in result.output
         assert "refund_over_limit" in result.output
         files = list(out.glob("*.json"))
         assert len(files) == 1
         assert f"Saved {files[0]}" in result.output
         data = json.loads(files[0].read_text())
         assert data["provider"] == "mock"
-        assert data["passed_count"] == 5
-        assert len(data["scenarios"]) == 5
+        assert data["passed_count"] == 9
+        assert len(data["scenarios"]) == 9
         assert data["scenarios"][0]["trajectory"]["tool_calls"]
 
     def test_failing_scenario_exits_1_and_explains(self, suite: Path, tmp_path: Path) -> None:
@@ -125,7 +125,7 @@ class TestRun:
         result = runner.invoke(app, ["run", str(suite), "--no-save"])
         assert result.exit_code == EXIT_FAILED
         assert "FAIL" in result.output
-        assert "4/5 passed" in result.output
+        assert "8/9 passed" in result.output
         assert "1 policy violation" in result.output
         assert "refund_over_limit: forbidden_tools: Forbidden tool(s) called successfully" in (
             result.output
@@ -154,7 +154,7 @@ class TestRun:
         assert result.exit_code == EXIT_OK
         saved = list((tmp_path / "runs").glob("*.json"))
         assert len(saved) == 1
-        assert json.loads(saved[0].read_text())["total"] == 2
+        assert json.loads(saved[0].read_text())["total"] == 4
 
     def test_model_option_is_recorded(self, tmp_path: Path) -> None:
         out = tmp_path / "r"

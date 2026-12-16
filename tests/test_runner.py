@@ -213,6 +213,6 @@ def test_run_suite_grades_every_scenario_and_reports_progress() -> None:
         "scripted",
         on_result=lambda r: seen.append(r.scenario_id),
     )
-    assert run.total == 5
+    assert run.total == 9
     assert run.all_passed
     assert seen == [s.scenario_id for s in run.scenarios]

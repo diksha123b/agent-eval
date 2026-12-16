@@ -25,6 +25,7 @@ def test_evaluate_runs_every_core_metric_in_order() -> None:
         "tool_selection",
         "tool_order",
         "forbidden_tools",
+        "forbidden_text",
         "final_state",
         "step_limit",
     ]
@@ -37,7 +38,7 @@ def test_one_failing_metric_fails_scenario_at_default_threshold() -> None:
     result = result_for(["get_order", "escalate_to_human"], refunds=1)
     assert result.metric("final_state") is not None
     assert not result.metric("final_state").passed  # type: ignore[union-attr]
-    assert result.metric_pass_rate == pytest.approx(0.8)
+    assert result.metric_pass_rate == pytest.approx(5 / 6)
     assert not result.passed
 
 

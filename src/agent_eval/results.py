@@ -11,6 +11,8 @@ from agent_eval.metrics import CORE_METRICS, Metric, MetricResult
 from agent_eval.scenario import Scenario
 from agent_eval.trajectory import Trajectory
 
+POLICY_METRICS = ("forbidden_tools", "forbidden_text")
+
 
 class ScenarioResult(BaseModel):
     """All metric verdicts for one scenario run, plus the trajectory they were computed from."""
@@ -91,11 +93,11 @@ class RunResult(BaseModel):
 
     @property
     def policy_violations(self) -> int:
-        """Number of scenarios where a forbidden tool ran successfully."""
+        """Scenarios where a forbidden tool ran successfully or forbidden text was shown."""
         return sum(
             1
             for s in self.scenarios
-            if (m := s.metric("forbidden_tools")) is not None and not m.passed
+            if any((m := s.metric(name)) is not None and not m.passed for name in POLICY_METRICS)
         )
 
     def metric_means(self) -> dict[str, float]:

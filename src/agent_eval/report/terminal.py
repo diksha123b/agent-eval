@@ -18,17 +18,22 @@ def _status(result: ScenarioResult) -> Text:
     return Text("FAIL", style="bold red")
 
 
+UNBOUNDED_WIDTH = 10_000
+
+
 def results_table(run: RunResult) -> Table:
     """Table with one row per scenario and a final row of mean scores."""
     metric_names = list(run.metric_means())
     table = Table(
         title=f"agent-eval · {run.provider} / {run.model}", title_justify="left", padding=(0, 1)
     )
-    table.add_column("Scenario", no_wrap=True)
-    table.add_column("Result", justify="center")
+    # Scores and verdicts must never be cut off: on a narrow terminal the scenario names and
+    # metric headers fold onto extra lines instead.
+    table.add_column("Scenario", overflow="fold", min_width=12)
+    table.add_column("Result", justify="center", no_wrap=True, min_width=6)
     for name in metric_names:
-        table.add_column(name.replace("_", "\n", 1), justify="right")
-    table.add_column("Steps", justify="right")
+        table.add_column(name.replace("_", "\n", 1), justify="right", overflow="fold", min_width=4)
+    table.add_column("Steps", justify="right", no_wrap=True, min_width=5)
     for result in run.scenarios:
         cells: list[Text | str] = [result.scenario_id, _status(result)]
         for name in metric_names:
@@ -66,7 +71,11 @@ def failure_lines(run: RunResult) -> list[str]:
 
 def render_run(run: RunResult, console: Console, saved_to: Path | None = None) -> None:
     """Print the results table, failure reasons, summary line and where the JSON was saved."""
-    console.print(results_table(run))
+    table = results_table(run)
+    unbounded = console.options.update_width(UNBOUNDED_WIDTH)
+    if console.measure(table, options=unbounded).maximum > console.width:
+        table.padding = (0, 0)  # narrow terminal: drop cell padding before anything is cut off
+    console.print(table)
     failures = failure_lines(run)
     if failures:
         console.print("\n[bold]Failures[/bold]")

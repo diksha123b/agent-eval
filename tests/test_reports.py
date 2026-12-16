@@ -68,7 +68,7 @@ class TestJson:
         import json
 
         data = json.loads(save_run(mock_run(bad=True), tmp_path).read_text())
-        assert (data["total"], data["passed_count"]) == (5, 4)
+        assert (data["total"], data["passed_count"]) == (9, 8)
         assert data["agent_eval_version"]
         assert [s["passed"] for s in data["scenarios"]].count(False) == 1
 
@@ -87,10 +87,10 @@ class TestTerminal:
     def test_all_pass(self) -> None:
         text = render(mock_run(), saved_to=Path("runs/x.json"))
         assert "agent-eval · mock / scripted" in text
-        assert text.count("PASS") == 5
-        assert "5/5" in text
+        assert text.count("PASS") == 9
+        assert "9/9" in text
         assert "Failures" not in text
-        assert "5/5 passed, tool F1 1.00, 0 policy violations" in text
+        assert "9/9 passed, tool F1 1.00, 0 policy violations" in text
         assert "Saved runs/x.json" in text
 
     def test_failures_listed(self) -> None:
@@ -113,7 +113,7 @@ class TestTerminal:
         assert headers[:2] == ["Scenario", "Result"]
         assert "tool\nselection" in headers
         assert headers[-1] == "Steps"
-        assert table.row_count == 6
+        assert table.row_count == 10
 
     def test_missing_metric_shows_na(self) -> None:
         run = mock_run()
@@ -126,5 +126,5 @@ class TestTerminal:
         console = Console(record=True, width=160)
         console.print(scenarios_table(load_scenarios(SCENARIO_DIR)))
         text = console.export_text()
-        assert "5 scenario(s)" in text
+        assert "9 scenario(s)" in text
         assert "policy, refunds" in text
